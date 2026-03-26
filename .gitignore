@@ -10,6 +10,7 @@
 .history
 .svn/
 .swiftpm/
+*-firebase-adminsdk-*.json
 migrate_working_dir/
 
 # IntelliJ related
