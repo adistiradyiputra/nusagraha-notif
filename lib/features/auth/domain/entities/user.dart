@@ -62,6 +62,7 @@ class User {
   final int? jmlHki;
   final int? jmlGSchoolar;
   final int? jmlPublikasi;
+  final Map<String, dynamic>? loginSppOrbid;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -85,6 +86,7 @@ class User {
     this.jmlHki,
     this.jmlGSchoolar,
     this.jmlPublikasi,
+    this.loginSppOrbid,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -109,6 +111,7 @@ class User {
     int? jmlHki,
     int? jmlGSchoolar,
     int? jmlPublikasi,
+    Map<String, dynamic>? loginSppOrbid,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -132,6 +135,7 @@ class User {
       jmlHki: jmlHki ?? this.jmlHki,
       jmlGSchoolar: jmlGSchoolar ?? this.jmlGSchoolar,
       jmlPublikasi: jmlPublikasi ?? this.jmlPublikasi,
+      loginSppOrbid: loginSppOrbid ?? this.loginSppOrbid,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

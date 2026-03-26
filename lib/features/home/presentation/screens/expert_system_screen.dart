@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -155,6 +156,13 @@ class _ExpertSystemScreenState extends State<ExpertSystemScreen> {
     // No need to refresh the entire list
   }
 
+  void _closeLoadingDialog() {
+    if (!mounted) return;
+    try {
+      Navigator.of(context, rootNavigator: true).maybePop();
+    } catch (_) {}
+  }
+
   Future<void> _openForumDiskusi() async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final idKar = authProvider.user?.idKar;
@@ -185,34 +193,34 @@ class _ExpertSystemScreenState extends State<ExpertSystemScreen> {
     );
 
     try {
-      // Get forum link dari API
-      final forumLink = await ForumService.getForumLink(idKar);
+      // Get forum link dari API dengan timeout 15 detik
+      final forumLink = await ForumService.getForumLink(idKar)
+          .timeout(const Duration(seconds: 15));
       
-      // Tutup loading dialog
-      if (mounted) {
-        Navigator.of(context).pop();
-      }
-      
-      // Navigate ke webview dengan link forum
+      _closeLoadingDialog();
       if (mounted) {
         context.push('/webview', extra: forumLink);
       }
-    } catch (e) {
-      // Tutup loading dialog
+    } on TimeoutException {
+      _closeLoadingDialog();
       if (mounted) {
-        Navigator.of(context).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Waktu habis. Periksa koneksi internet lalu coba lagi.'),
+            backgroundColor: Colors.red,
+            duration: Duration(seconds: 5),
+          ),
+        );
       }
-      
-      // Tampilkan error dengan detail
+    } catch (e) {
+      _closeLoadingDialog();
       if (mounted) {
         String errorMessage = 'Gagal membuka forum';
-        
         if (e.toString().contains('Exception:')) {
           errorMessage = e.toString().replaceAll('Exception:', '').trim();
         } else {
           errorMessage = 'Gagal membuka forum: ${e.toString()}';
         }
-        
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(errorMessage),

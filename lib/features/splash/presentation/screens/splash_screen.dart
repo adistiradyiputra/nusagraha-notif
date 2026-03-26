@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loading_animation_widget/loading_animation_widget.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/services/api_service.dart';
+import '../../../../core/services/firebase_messaging_service.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -16,6 +18,9 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with TickerProviderStateMixin {
+  // Used to distinguish first app launch (from cold start) vs.
+  // when SplashScreen is shown again via back navigation.
+  static bool _isFirstRun = true;
   late AnimationController _logoController;
   late AnimationController _textController;
   late Animation<double> _logoAnimation;
@@ -94,8 +99,24 @@ class _SplashScreenState extends State<SplashScreen>
     await authProvider.checkAuthStatus();
     if (mounted) {
       if (authProvider.isAuthenticated) {
+        // Hanya pada FIRST RUN (cold start) kita hormati navigasi dari
+        // push notification ke halaman approval, supaya tidak dioverride
+        // oleh splash yang telat redirect ke /home.
+        if (_isFirstRun &&
+            FirebaseMessagingService.hasRecentApprovalNavigation()) {
+          debugPrint(
+            '[SplashScreen] First run: skip auto-redirect to /home because '
+            'there is a recent approval navigation from notification.',
+          );
+          _isFirstRun = false;
+          return;
+        }
+        _isFirstRun = false;
+        // Use go() to replace splash screen instead of push
+        // This prevents back navigation from returning to splash
         context.go('/home');
       } else {
+        _isFirstRun = false;
         context.go('/login');
       }
     }
@@ -183,14 +204,11 @@ class _SplashScreenState extends State<SplashScreen>
               builder: (context, child) {
                 return Opacity(
                   opacity: _textAnimation.value,
-                  child: SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 3,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        AppColors.primaryBlue,
-                      ),
+                  child: Transform.translate(
+                    offset: const Offset(0, -28),
+                    child: LoadingAnimationWidget.progressiveDots(
+                      color: AppColors.primaryBlue,
+                      size: 56,
                     ),
                   ),
                 );

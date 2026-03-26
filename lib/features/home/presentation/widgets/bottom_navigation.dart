@@ -17,7 +17,6 @@ class CustomBottomNavigation extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 100,
-      margin: const EdgeInsets.only(top: AppSizes.lg),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
                   colors: [
@@ -53,14 +52,9 @@ class CustomBottomNavigation extends StatelessWidget {
             index: 1,
           ),
           _buildNavItem(
-            icon: Icons.message,
-            label: 'Pesan',
-            index: 2,
-          ),
-          _buildNavItem(
             icon: Icons.person,
             label: 'Profile',
-            index: 3,
+            index: 2,
           ),
         ],
       ),

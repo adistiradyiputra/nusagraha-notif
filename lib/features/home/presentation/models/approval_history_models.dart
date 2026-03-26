@@ -7,6 +7,17 @@ class ApprovalHistoryItem {
   final double total;
   final List<ApprovalAuthority> authorities;
   final ApprovalStatus status;
+  final String? statusText; // Detailed status text like "Menunggu paraf Menyetujui"
+  final String? info; // Info/keterangan dari API (untuk status dikembalikan)
+  // SPP specific fields
+  final String? sppFileBase64; // PDF base64 from response
+  final String? sppDocumentName; // Document name for dakung API
+  final String? sppWorkflow; // Workflow JSON for timeline
+  // PPAB/PR specific fields
+  final String? ppabFileBase64; // PPAB PDF base64 from response
+  final String? prFileBase64; // PR PDF base64 from response (file_pr)
+  final String? hpsFileBase64; // HPS PDF base64 from response (file_hps)
+  final String? hpsId; // HPS ID untuk mendapatkan timeline HPS dan pengadaan
 
   ApprovalHistoryItem({
     required this.id,
@@ -17,6 +28,15 @@ class ApprovalHistoryItem {
     required this.total,
     required this.authorities,
     required this.status,
+    this.statusText,
+    this.info,
+    this.sppFileBase64,
+    this.sppDocumentName,
+    this.sppWorkflow,
+    this.ppabFileBase64,
+    this.prFileBase64,
+    this.hpsFileBase64,
+    this.hpsId,
   });
 }
 

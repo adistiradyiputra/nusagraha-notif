@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import '../services/feature_service.dart';
 import '../../features/home/presentation/screens/expert_system_screen.dart';
+import '../../features/home/presentation/screens/nusareka_surat_keluar_screen.dart';
+import '../../features/home/presentation/screens/nusareka_surat_masuk_screen.dart';
+import '../../features/home/presentation/screens/koreksi_surat_screen.dart';
+import '../../features/home/presentation/screens/nusareka_disposisi_screen.dart';
+import '../../features/home/presentation/screens/nusareka_filing_screen.dart';
+import '../../features/home/presentation/screens/voucher_menu_screen.dart';
 import '../../features/home/presentation/widgets/under_development_widget.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
@@ -14,9 +20,36 @@ class NavigationHelper {
     String featureKey,
     String featureTitle,
   ) {
+    // Normalisasi: trim, lowercase, dan collapse spasi ganda
+    final key = featureKey
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'\s+'), ' ');
+    // Nusareka: selalu arahkan ke halaman fitur (bukan "sedang dalam pengembangan")
+    if (key == 'surat masuk') {
+      _navigateToFeaturePage(context, 'surat masuk');
+      return;
+    }
+    if (key == 'surat keluar' ||
+        (key.contains('surat') && key.contains('keluar') && !key.contains('masuk'))) {
+      _navigateToFeaturePage(context, 'surat keluar');
+      return;
+    }
+    if (key == 'koreksi surat') {
+      _navigateToFeaturePage(context, 'koreksi surat');
+      return;
+    }
+    if (key == 'disposisi') {
+      _navigateToFeaturePage(context, 'disposisi');
+      return;
+    }
+    if (key == 'pengarsipan' || key == 'filing') {
+      _navigateToFeaturePage(context, 'filing');
+      return;
+    }
     if (_featureService.isFeatureAvailable(featureKey)) {
-      // Fitur tersedia, navigasi ke halaman fitur
-      _navigateToFeaturePage(context, featureKey);
+      // Fitur tersedia, navigasi ke halaman fitur (pakai key normalisasi untuk switch)
+      _navigateToFeaturePage(context, key == 'surat masuk' ? 'surat masuk' : featureKey.trim());
     } else {
       // Fitur belum tersedia, tampilkan maintenance page
       Navigator.push(
@@ -54,6 +87,54 @@ class NavigationHelper {
           context,
           MaterialPageRoute(
             builder: (context) => const ExpertSystemScreen(),
+          ),
+        );
+        break;
+      case 'voucher':
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const VoucherMenuScreen(),
+          ),
+        );
+        break;
+      case 'surat masuk':
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const NusarekaSuratMasukScreen(),
+          ),
+        );
+        break;
+      case 'surat keluar':
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const NusarekaSuratKeluarScreen(),
+          ),
+        );
+        break;
+      case 'koreksi surat':
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const KoreksiSuratScreen(),
+          ),
+        );
+        break;
+      case 'disposisi':
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const NusarekaDisposisiScreen(),
+          ),
+        );
+        break;
+      case 'filing':
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const NusarekaFilingScreen(),
           ),
         );
         break;

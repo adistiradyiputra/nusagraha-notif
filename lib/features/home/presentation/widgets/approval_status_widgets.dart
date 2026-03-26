@@ -4,32 +4,60 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../models/approval_history_models.dart';
 
 class ApprovalStatusWidgets {
-  static Widget buildStatusChip(ApprovalStatus status) {
+  static Widget buildStatusChip(ApprovalStatus status, {String? statusText}) {
     Color backgroundColor;
     Color textColor;
     String text;
     
-    switch (status) {
-      case ApprovalStatus.approved:
-        backgroundColor = Colors.green.withOpacity(0.1);
-        textColor = Colors.green;
-        text = 'Disetujui';
-        break;
-      case ApprovalStatus.rejected:
-        backgroundColor = Colors.red.withOpacity(0.1);
-        textColor = Colors.red;
-        text = 'Ditolak';
-        break;
-      case ApprovalStatus.inProgress:
-        backgroundColor = Colors.orange.withOpacity(0.1);
-        textColor = Colors.orange;
-        text = 'Dalam Proses';
-        break;
-      case ApprovalStatus.pending:
-        backgroundColor = Colors.grey.withOpacity(0.1);
-        textColor = Colors.grey;
-        text = 'Menunggu';
-        break;
+    // Use custom statusText if provided, otherwise use default
+    if (statusText != null && statusText.isNotEmpty) {
+      text = statusText;
+      // "Selesai" hanya hijau — teks "Selesai"/"SELESAI" selalu tampil hijau
+      final textLower = text.toLowerCase().trim();
+      final isSelesai = textLower == 'selesai';
+      final effectiveStatus = isSelesai ? ApprovalStatus.approved : status;
+      switch (effectiveStatus) {
+        case ApprovalStatus.approved:
+          backgroundColor = Colors.green.withOpacity(0.1);
+          textColor = Colors.green;
+          break;
+        case ApprovalStatus.rejected:
+          backgroundColor = Colors.red.withOpacity(0.1);
+          textColor = Colors.red;
+          break;
+        case ApprovalStatus.inProgress:
+          backgroundColor = Colors.orange.withOpacity(0.1);
+          textColor = Colors.orange;
+          break;
+        case ApprovalStatus.pending:
+          backgroundColor = Colors.grey.withOpacity(0.1);
+          textColor = Colors.grey;
+          break;
+      }
+    } else {
+      // Use default text
+      switch (status) {
+        case ApprovalStatus.approved:
+          backgroundColor = Colors.green.withOpacity(0.1);
+          textColor = Colors.green;
+          text = 'Disetujui';
+          break;
+        case ApprovalStatus.rejected:
+          backgroundColor = Colors.red.withOpacity(0.1);
+          textColor = Colors.red;
+          text = 'Ditolak';
+          break;
+        case ApprovalStatus.inProgress:
+          backgroundColor = Colors.orange.withOpacity(0.1);
+          textColor = Colors.orange;
+          text = 'Dalam Proses';
+          break;
+        case ApprovalStatus.pending:
+          backgroundColor = Colors.grey.withOpacity(0.1);
+          textColor = Colors.grey;
+          text = 'Menunggu';
+          break;
+      }
     }
     
     return Container(

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_sizes.dart';
+import '../../../../core/services/api_service.dart';
 import '../screens/notifications_screen.dart';
+import '../services/approval_notification_badge_service.dart';
 
 class SimpleNotificationDropdown extends StatefulWidget {
   const SimpleNotificationDropdown({super.key});
@@ -10,53 +12,45 @@ class SimpleNotificationDropdown extends StatefulWidget {
 }
 
 class _SimpleNotificationDropdownState extends State<SimpleNotificationDropdown> {
-  // Sample notification data for badge count
-  final List<Map<String, dynamic>> _notifications = [
-    {
-      'id': '1',
-      'title': 'Proposal Riset Disetujui',
-      'message': 'Proposal "Penelitian AI" telah disetujui oleh reviewer',
-      'category': 'NUSARISET',
-      'time': '2 jam yang lalu',
-      'isRead': false,
-      'icon': Icons.check_circle,
-      'iconColor': Colors.green,
-    },
-    {
-      'id': '2',
-      'title': 'Cuti Ditolak',
-      'message': 'Permohonan cuti tanggal 15-20 Januari ditolak',
-      'category': 'NUSAHUMA',
-      'time': '1 hari yang lalu',
-      'isRead': false,
-      'icon': Icons.cancel,
-      'iconColor': Colors.red,
-    },
-    {
-      'id': '3',
-      'title': 'Surat Masuk Baru',
-      'message': 'Ada 3 surat masuk yang perlu ditindaklanjuti',
-      'category': 'NUSAREKA',
-      'time': '2 hari yang lalu',
-      'isRead': true,
-      'icon': Icons.mail,
-      'iconColor': Colors.blue,
-    },
-  ];
+  String? _lastSppToken;
+
+  @override
+  void initState() {
+    super.initState();
+    _lastSppToken = ApiService.sppToken;
+    // Initialize badge count
+    ApprovalNotificationBadgeService.getBadgeCount();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // If token becomes available/changes after first build, refresh the badge.
+    final currentToken = ApiService.sppToken;
+    if (currentToken != _lastSppToken) {
+      _lastSppToken = currentToken;
+      ApprovalNotificationBadgeService.refreshBadgeCount();
+    }
+  }
+
+  Future<void> _openNotifications() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const NotificationsScreen(),
+      ),
+    );
+    if (!mounted) return;
+    // Refresh badge count after returning from notifications screen
+    ApprovalNotificationBadgeService.refreshBadgeCount();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const NotificationsScreen(),
-            ),
-          );
-        },
+        onTap: _openNotifications,
         borderRadius: BorderRadius.circular(20),
         child: Container(
           width: 40,
@@ -81,40 +75,41 @@ class _SimpleNotificationDropdownState extends State<SimpleNotificationDropdown>
                   size: AppSizes.iconSm,
                 ),
               ),
-              // Unread count badge
-              if (_getUnreadCount() > 0)
-                Positioned(
-                  right: 6,
-                  top: 6,
-                  child: Container(
-                    padding: const EdgeInsets.all(2),
-                    decoration: const BoxDecoration(
-                      color: Colors.red,
-                      shape: BoxShape.circle,
-                    ),
-                    constraints: const BoxConstraints(
-                      minWidth: 16,
-                      minHeight: 16,
-                    ),
-                    child: Text(
-                      '${_getUnreadCount()}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
+              // Unread count badge (real-time updates via ValueListenableBuilder)
+              ValueListenableBuilder<int>(
+                valueListenable: ApprovalNotificationBadgeService.badgeCountNotifier,
+                builder: (context, count, child) {
+                  if (count <= 0) return const SizedBox.shrink();
+                  return Positioned(
+                    right: 6,
+                    top: 6,
+                    child: Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: const BoxDecoration(
+                        color: Colors.red,
+                        shape: BoxShape.circle,
                       ),
-                      textAlign: TextAlign.center,
+                      constraints: const BoxConstraints(
+                        minWidth: 16,
+                        minHeight: 16,
+                      ),
+                      child: Text(
+                        '$count',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                },
+              ),
             ],
           ),
         ),
       ),
     );
-  }
-
-  int _getUnreadCount() {
-    return _notifications.where((n) => !n['isRead']).length;
   }
 }

@@ -18,18 +18,44 @@ class ApprovalAuthoritiesWidget extends StatelessWidget {
   }
 
   Widget _buildAuthorityItem(ApprovalAuthority authority) {
+    // Hitung aging jika belum completed dan ada receivedTime
+    int? agingDays;
+    if (!authority.isCompleted && !authority.isRejected && authority.receivedTime != null) {
+      final now = DateTime.now();
+      final received = authority.receivedTime!;
+      agingDays = now.difference(received).inDays;
+    }
+
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSizes.xs),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Role label with fixed width for consistent alignment
           SizedBox(
             width: 140,
-            child: Text(
-              authority.role,
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  authority.role,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                // Tampilkan aging di bawah role jika pending
+                if (agingDays != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    'Aging: $agingDays hari',
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: agingDays > 7 ? Colors.red : Colors.orange,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
           // Name and icon with proper spacing
@@ -82,13 +108,28 @@ class ApprovalAuthoritiesWidget extends StatelessWidget {
       groupedAuthorities[authority.role]!.add(authority);
     }
     
-    return Column(
-      children: groupedAuthorities.entries.map((entry) {
+    return SingleChildScrollView(
+      child: Column(
+        children: groupedAuthorities.entries.map((entry) {
         String role = entry.key;
         List<ApprovalAuthority> roleAuthorities = entry.value;
         
         // Special handling for "Paraf" role - group multiple paraf under one label
         if (role == 'Paraf' && roleAuthorities.length > 1) {
+          // Hitung aging dari authority pertama yang pending
+          int? agingDays;
+          ApprovalAuthority? pendingAuthority = roleAuthorities.firstWhere(
+            (auth) => !auth.isCompleted && !auth.isRejected && auth.receivedTime != null,
+            orElse: () => roleAuthorities.first,
+          );
+          if (pendingAuthority.receivedTime != null && 
+              !pendingAuthority.isCompleted && 
+              !pendingAuthority.isRejected) {
+            final now = DateTime.now();
+            final received = pendingAuthority.receivedTime!;
+            agingDays = now.difference(received).inDays;
+          }
+
           return Padding(
             padding: const EdgeInsets.only(bottom: AppSizes.xs),
             child: Row(
@@ -97,11 +138,28 @@ class ApprovalAuthoritiesWidget extends StatelessWidget {
                 // Role label on the left with fixed width
                 SizedBox(
                   width: 140,
-                  child: Text(
-                    role,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        role,
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      // Tampilkan aging di bawah role jika ada pending
+                      if (agingDays != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          'Aging: $agingDays hari',
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: agingDays > 7 ? Colors.red : Colors.orange,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
                 // Multiple names on the right with proper alignment
@@ -154,6 +212,7 @@ class ApprovalAuthoritiesWidget extends StatelessWidget {
           return _buildAuthorityItem(roleAuthorities.first);
         }
       }).toList(),
+      ),
     );
   }
 }

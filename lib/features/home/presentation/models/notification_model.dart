@@ -6,6 +6,8 @@ class NotificationModel {
   final bool isRead;
   final String moduleName;
   final String subModuleName;
+  final String?
+  documentId; // Document ID for navigation (e.g., "13353" for PPAB #13353)
 
   NotificationModel({
     required this.id,
@@ -15,6 +17,7 @@ class NotificationModel {
     required this.isRead,
     required this.moduleName,
     required this.subModuleName,
+    this.documentId,
   });
 
   NotificationModel copyWith({
@@ -25,6 +28,7 @@ class NotificationModel {
     bool? isRead,
     String? moduleName,
     String? subModuleName,
+    String? documentId,
   }) {
     return NotificationModel(
       id: id ?? this.id,
@@ -34,6 +38,7 @@ class NotificationModel {
       isRead: isRead ?? this.isRead,
       moduleName: moduleName ?? this.moduleName,
       subModuleName: subModuleName ?? this.subModuleName,
+      documentId: documentId ?? this.documentId,
     );
   }
 
@@ -46,6 +51,7 @@ class NotificationModel {
       'isRead': isRead,
       'moduleName': moduleName,
       'subModuleName': subModuleName,
+      'documentId': documentId,
     };
   }
 
@@ -58,6 +64,7 @@ class NotificationModel {
       isRead: map['isRead'] ?? false,
       moduleName: map['moduleName'] ?? '',
       subModuleName: map['subModuleName'] ?? '',
+      documentId: map['documentId'],
     );
   }
 }

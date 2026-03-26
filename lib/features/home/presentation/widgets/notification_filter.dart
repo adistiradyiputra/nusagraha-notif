@@ -83,11 +83,7 @@ class NotificationFilter extends StatelessWidget {
           const SizedBox(height: 24),
           _buildFilterSection(
             'Bulan',
-            [
-              {'label': 'September', 'value': 'september'},
-              {'label': 'Agustus', 'value': 'agustus'},
-              {'label': 'Juli', 'value': 'juli'},
-            ],
+            _getMonthOptions(),
             'month',
           ),
           const SizedBox(height: 24),
@@ -95,6 +91,42 @@ class NotificationFilter extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// Get month options dynamically based on current date
+  /// Returns current month and previous months (from current month going backwards)
+  /// Example: If current month is January, returns: Januari, Desember, November
+  List<Map<String, String>> _getMonthOptions() {
+    final now = DateTime.now();
+    final monthNames = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    
+    final monthValues = [
+      'januari', 'februari', 'maret', 'april', 'mei', 'juni',
+      'juli', 'agustus', 'september', 'oktober', 'november', 'desember'
+    ];
+    
+    final List<Map<String, String>> options = [];
+    
+    // Get current month and 2 previous months (total 3 months)
+    // This ensures we always show current month first, then previous months
+    for (int i = 0; i < 3; i++) {
+      // Calculate month index: current month (i=0), previous month (i=1), etc.
+      // Handle year wrap-around (e.g., if current is January, previous is December)
+      int monthIndex = (now.month - 1 - i) % 12;
+      if (monthIndex < 0) {
+        monthIndex += 12;
+      }
+      
+      options.add({
+        'label': monthNames[monthIndex],
+        'value': monthValues[monthIndex],
+      });
+    }
+    
+    return options;
   }
 
   Widget _buildFilterSection(String title, List<Map<String, String>> options, String type) {

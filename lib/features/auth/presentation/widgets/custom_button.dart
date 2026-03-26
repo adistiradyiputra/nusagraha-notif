@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -47,11 +48,9 @@ class CustomButton extends StatelessWidget {
             ? SizedBox(
                 width: AppSizes.iconMd,
                 height: AppSizes.iconMd,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    textColor ?? Colors.white,
-                  ),
+                child: Lottie.asset(
+                  'assets/lottie/icon-loading.json',
+                  fit: BoxFit.contain,
                 ),
               )
             : Text(

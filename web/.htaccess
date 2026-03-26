@@ -1,0 +1,30 @@
+<IfModule mod_mime.c>
+  # Flutter CanvasKit needs the correct MIME type for WebAssembly.
+  AddType application/wasm .wasm
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  # Flutter web is a Single Page App (SPA). This makes deep links like
+  # /some/route work by always serving index.html.
+  RewriteEngine On
+
+  # Don't rewrite the main entry file.
+  RewriteRule ^index\.html$ - [L]
+
+  # If the requested path is NOT a real file/dir, serve index.html.
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . index.html [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  # Avoid stale caching on entrypoint, service worker, and app JS when you redeploy.
+  # Tanpa ini, browser/SW bisa tetap pakai main.dart.js lama sehingga update "ga keliatan".
+  <FilesMatch "^(index\.html|flutter_service_worker\.js|flutter_bootstrap\.js|flutter\.js|main\.dart\.js)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+    Header set Pragma "no-cache"
+    Header set Expires "0"
+  </FilesMatch>
+</IfModule>
+
+

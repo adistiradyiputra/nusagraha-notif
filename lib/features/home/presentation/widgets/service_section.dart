@@ -23,6 +23,8 @@ class ServiceSection extends StatefulWidget {
   final String description;
   final List<ServiceItem>? services;
   final VoidCallback? onTap;
+  /// Tombol/aksi di samping judul (mis. Switch Jabatan).
+  final Widget? trailingAction;
 
   const ServiceSection({
     super.key,
@@ -31,6 +33,7 @@ class ServiceSection extends StatefulWidget {
     required this.description,
     this.services,
     this.onTap,
+    this.trailingAction,
   });
 
   @override
@@ -45,55 +48,14 @@ class _ServiceSectionState extends State<ServiceSection> {
     return Card(
       elevation: 2,
       color: const Color.fromARGB(255, 255, 255, 255), // White smoke color
-      margin: const EdgeInsets.only(bottom: AppSizes.sm),
+      margin: const EdgeInsets.only(bottom: AppSizes.md),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppSizes.radiusMd),
       ),
       child: Column(
         children: [
-          // Header
-          ListTile(
-            leading: Container(
-              width: 28,
-              height: 28,
-              child: widget.icon is String
-                  ? Image.asset(
-                      widget.icon,
-                      width: AppSizes.iconSm,
-                      height: AppSizes.iconSm,
-                      fit: BoxFit.contain,
-                    )
-                  : Icon(
-                      widget.icon,
-                      color: AppColors.primaryBlue,
-                      size: AppSizes.iconSm,
-                    ),
-            ),
-            title: Text(
-              widget.title,
-              style: AppTextStyles.bodyLarge.copyWith(
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            subtitle: Text(
-              widget.description,
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
-                fontSize: 13,
-              ),
-            ),
-            trailing: widget.services != null
-                ? Icon(
-                    _isExpanded ? Icons.expand_less : Icons.expand_more,
-                    color: AppColors.textSecondary,
-                    size: AppSizes.iconSm,
-                  )
-                : Icon(
-                    Icons.chevron_right,
-                    color: AppColors.textSecondary,
-                    size: AppSizes.iconSm,
-                  ),
+          // Header: layout responsif agar title tidak truncate (NUSAREKA → NUSAREK\nA)
+          InkWell(
             onTap: widget.services != null
                 ? () {
                     setState(() {
@@ -101,6 +63,80 @@ class _ServiceSectionState extends State<ServiceSection> {
                     });
                   }
                 : widget.onTap,
+            borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSizes.md,
+                vertical: AppSizes.md,
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    child: widget.icon is String
+                        ? Image.asset(
+                            widget.icon,
+                            width: AppSizes.iconMd,
+                            height: AppSizes.iconMd,
+                            fit: BoxFit.contain,
+                          )
+                        : Icon(
+                            widget.icon,
+                            color: AppColors.primaryBlue,
+                            size: AppSizes.iconMd,
+                          ),
+                  ),
+                  const SizedBox(width: AppSizes.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          widget.title,
+                          style: AppTextStyles.bodyLarge.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                            fontSize: 17,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
+                        ),
+                        Text(
+                          widget.description,
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: AppColors.textSecondary,
+                            fontSize: 13,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 2,
+                          softWrap: true,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSizes.xs),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      if (widget.trailingAction != null) ...[
+                        Flexible(child: widget.trailingAction!),
+                        const SizedBox(width: 6),
+                      ],
+                      Icon(
+                        widget.services != null
+                            ? (_isExpanded ? Icons.expand_less : Icons.expand_more)
+                            : Icons.chevron_right,
+                        color: AppColors.textSecondary,
+                        size: AppSizes.iconSm,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
           
           // Expandable Services
@@ -108,10 +144,10 @@ class _ServiceSectionState extends State<ServiceSection> {
             Column(
               children: widget.services!.map((service) {
                 return ListTile(
-                  dense: true,
+                  dense: false,
                   leading: Container(
-                    width: 28,
-                    height: 28,
+                    width: 32,
+                    height: 32,
                     decoration: BoxDecoration(
                       color: AppColors.surface,
                       borderRadius: BorderRadius.circular(AppSizes.radiusXs),
@@ -119,7 +155,7 @@ class _ServiceSectionState extends State<ServiceSection> {
                     child: Icon(
                       service.icon,
                       color: AppColors.textSecondary,
-                      size: AppSizes.iconSm,
+                      size: AppSizes.iconMd,
                     ),
                   ),
                   title: Text(
@@ -127,14 +163,14 @@ class _ServiceSectionState extends State<ServiceSection> {
                     style: AppTextStyles.bodySmall.copyWith(
                       fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary,
-                      fontSize: 15,
+                      fontSize: 16,
                     ),
                   ),
                   subtitle: Text(
                     service.subtitle,
                     style: AppTextStyles.bodySmall.copyWith(
                       color: AppColors.textSecondary,
-                      fontSize: 11,
+                      fontSize: 13,
                     ),
                   ),
                   trailing: Icon(

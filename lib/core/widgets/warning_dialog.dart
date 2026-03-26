@@ -70,7 +70,7 @@ class WarningDialog extends StatelessWidget {
                 border: Border.all(color: Colors.grey[200]!),
               ),
               child: Text(
-                'NUSAGRAHA untuk saat ini masih terus dikembangkan, namun untuk update aktifitas peneliti sudah dapat dilakukan, terimakasih atas perhatiannya',
+                'NUSAGRAHA untuk saat ini masih terus dikembangkan, namun untuk beberapa fitur, sudah dapat dilakukan, terimakasih atas perhatiannya',
                 style: AppTextStyles.bodyMedium.copyWith(
                   color: AppColors.textSecondary,
                   height: 1.5,

@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/constants/app_text_styles.dart';
-import '../widgets/approval_history_widget.dart';
+import '../../data/repositories/hps_approval_history_repository_impl.dart';
 import '../models/approval_history_models.dart';
+import '../utils/hps_approval_history_to_history_item_mapper.dart';
+import '../widgets/approval_history_widget.dart';
 
 class HPSApprovalHistoryScreen extends StatefulWidget {
   const HPSApprovalHistoryScreen({super.key});
@@ -13,7 +15,9 @@ class HPSApprovalHistoryScreen extends StatefulWidget {
 }
 
 class _HPSApprovalHistoryScreenState extends State<HPSApprovalHistoryScreen> {
-  List<ApprovalHistoryItem> _approvalItems = [];
+  List<ApprovalHistoryItem> _uiItems = [];
+  bool _isLoading = false;
+  String? _error;
 
   @override
   void initState() {
@@ -21,165 +25,25 @@ class _HPSApprovalHistoryScreenState extends State<HPSApprovalHistoryScreen> {
     _loadApprovalHistory();
   }
 
-  void _loadApprovalHistory() {
-    // Sample data - replace with actual API call
+  Future<void> _loadApprovalHistory() async {
     setState(() {
-      _approvalItems = [
-        ApprovalHistoryItem(
-          id: '1',
-          approvalTime: DateTime(2025, 9, 12, 10, 15, 30),
-          number: '2158/HPS/010301/09/2025',
-          description: 'Pembuat: Agus Setiawan\nPerihal: CP 3 HPS V3 Perhitungan Harga Satuan',
-          item: 'Items: CP 3 HPS V3 Perhitungan',
-          total: 22000000,
-          status: ApprovalStatus.approved,
-          authorities: [
-            ApprovalAuthority(
-              role: 'Paraf Pemohon',
-              name: 'Agus Setiawan',
-              isCompleted: true,
-            ),
-            ApprovalAuthority(
-              role: 'Tandatangan Pemohon',
-              name: 'Agus Setiawan',
-              isCompleted: true,
-            ),
-            ApprovalAuthority(
-              role: 'Tandatangan Mengetahui',
-              name: 'Rina Melati',
-              isCompleted: true,
-            ),
-            ApprovalAuthority(
-              role: 'Paraf Menyetujui',
-              name: 'Joko Widodo',
-              isCompleted: true,
-            ),
-            ApprovalAuthority(
-              role: 'Paraf',
-              name: 'Sri Mulyani',
-              isCompleted: true,
-            ),
-            ApprovalAuthority(
-              role: 'Paraf',
-              name: 'Budi Santoso',
-              isCompleted: true,
-            ),
-            ApprovalAuthority(
-              role: 'Paraf',
-              name: 'Ahmad Wijaya',
-              isCompleted: true,
-            ),
-            ApprovalAuthority(
-              role: 'Tandatangan Menyetujui',
-              name: 'Sari Indah',
-              isCompleted: true,
-            ),
-          ],
-        ),
-        ApprovalHistoryItem(
-          id: '2',
-          approvalTime: DateTime(2025, 9, 11, 13, 20, 10),
-          number: '2157/HPS/010301/09/2025',
-          description: 'Pembuat: Tuti Handayani CP 2 HPS V2 Analisis Biaya Material',
-          item: 'CP 2 HPS V2 Analisis;',
-          total: 16000000,
-          status: ApprovalStatus.inProgress,
-          authorities: [
-            ApprovalAuthority(
-              role: 'Paraf Pemohon',
-              name: 'Tuti Handayani',
-              isCompleted: true,
-            ),
-            ApprovalAuthority(
-              role: 'Tandatangan Pemohon',
-              name: 'Tuti Handayani',
-              isCompleted: true,
-            ),
-            ApprovalAuthority(
-              role: 'Tandatangan Mengetahui',
-              name: 'Budi Santoso',
-              isCompleted: false,
-            ),
-            ApprovalAuthority(
-              role: 'Paraf Menyetujui',
-              name: 'Sari Indah',
-              isCompleted: false,
-            ),
-            ApprovalAuthority(
-              role: 'Paraf',
-              name: 'Ahmad Wijaya',
-              isCompleted: false,
-            ),
-            ApprovalAuthority(
-              role: 'Paraf',
-              name: 'Dewi Kartika',
-              isCompleted: false,
-            ),
-            ApprovalAuthority(
-              role: 'Paraf',
-              name: 'Sari Indah',
-              isCompleted: false,
-            ),
-            ApprovalAuthority(
-              role: 'Tandatangan Menyetujui',
-              name: 'Dewi Kartika',
-              isCompleted: false,
-            ),
-          ],
-        ),
-        ApprovalHistoryItem(
-          id: '3',
-          approvalTime: DateTime(2025, 9, 10, 15, 45, 25),
-          number: '2156/HPS/010301/09/2025',
-          description: 'Pembuat: Eko Prasetyo CP 1 HPS V1 Estimasi Proyek',
-          item: 'CP 1 HPS V1 Estimasi;',
-          total: 28000000,
-          status: ApprovalStatus.rejected,
-          authorities: [
-            ApprovalAuthority(
-              role: 'Paraf Pemohon',
-              name: 'Eko Prasetyo',
-              isCompleted: true,
-            ),
-            ApprovalAuthority(
-              role: 'Tandatangan Pemohon',
-              name: 'Eko Prasetyo',
-              isCompleted: true,
-            ),
-            ApprovalAuthority(
-              role: 'Tandatangan Mengetahui',
-              name: 'Dewi Kartika',
-              isCompleted: true,
-            ),
-            ApprovalAuthority(
-              role: 'Paraf Menyetujui',
-              name: 'Ahmad Wijaya',
-              isRejected: true,
-            ),
-            ApprovalAuthority(
-              role: 'Paraf',
-              name: 'Budi Santoso',
-              isCompleted: false,
-            ),
-            ApprovalAuthority(
-              role: 'Paraf',
-              name: 'Eko Prasetyo',
-              isCompleted: false,
-            ),
-            ApprovalAuthority(
-              role: 'Paraf',
-              name: 'Maya Sari',
-              isCompleted: false,
-            ),
-            ApprovalAuthority(
-              role: 'Tandatangan Menyetujui',
-              name: 'Rina Melati',
-              isCompleted: false,
-            ),
-          ],
-        ),
-      ];
+      _isLoading = true;
+      _error = null;
     });
+
+    try {
+      final repo = HpsApprovalHistoryRepositoryImpl();
+      final items = await repo.getApprovalHistoryList();
+      setState(() {
+        _uiItems = items.map((e) => HpsApprovalHistoryToHistoryItemMapper.toApprovalHistoryItem(e)).toList();
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _error = e.toString().replaceAll('Exception: ', '');
+        _isLoading = false;
+      });
+    }
   }
 
   @override
@@ -217,11 +81,21 @@ class _HPSApprovalHistoryScreenState extends State<HPSApprovalHistoryScreen> {
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSizes.md),
-          child: ApprovalHistoryWidget(
-            serviceName: 'HPS',
-            serviceType: 'hps',
-            items: _approvalItems,
-          ),
+          child: _isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : _error != null
+                  ? Center(
+                      child: Text(
+                        _error!,
+                        style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+                        textAlign: TextAlign.center,
+                      ),
+                    )
+                  : ApprovalHistoryWidget(
+                      serviceName: 'HPS',
+                      serviceType: 'hps',
+                      items: _uiItems,
+                    ),
         ),
       ),
     );

@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:lottie/lottie.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_sizes.dart';
@@ -19,15 +21,42 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   String _deviceName = 'Loading...';
+  String _appVersion = 'Loading...';
   File? _profileImage;
   final ImagePicker _picker = ImagePicker();
-  
+  bool _isLoggingOut = false;
+
+  /// Fallback versi jika PackageInfo gagal (sinkron dengan pubspec.yaml).
+  static const String _fallbackVersion = '1.0.3 (8)';
+
   @override
   void initState() {
     super.initState();
     _loadDeviceInfo();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadAppVersion());
   }
-  
+
+  Future<void> _loadAppVersion() async {
+    try {
+      final packageInfo = await PackageInfo.fromPlatform();
+      final version = packageInfo.version.trim();
+      final build = packageInfo.buildNumber.trim();
+      if (!mounted) return;
+      setState(() {
+        _appVersion = version.isNotEmpty
+            ? (build.isNotEmpty ? '$version ($build)' : version)
+            : _fallbackVersion;
+      });
+    } catch (e) {
+      if (kDebugMode) {
+        print('Profile screen app version error: $e');
+      }
+      if (mounted) {
+        setState(() => _appVersion = _fallbackVersion);
+      }
+    }
+  }
+
   Future<void> _loadDeviceInfo() async {
     try {
       // Use the proper DeviceInfo utility to get the device name
@@ -202,33 +231,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  void _goBackToHome() {
+    context.go('/home');
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        flexibleSpace: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                AppColors.gradientBlue,
-                AppColors.navyBlue,
-              ],
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (bool didPop, dynamic result) {
+        if (!didPop) _goBackToHome();
+      },
+      child: Stack(
+        children: [
+          Scaffold(
+            backgroundColor: AppColors.background,
+            appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          leadingWidth: 48,
+          flexibleSpace: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  AppColors.gradientBlue,
+                  AppColors.navyBlue,
+                ],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+              ),
             ),
           ),
-        ),
-        leading: IconButton(
-          icon: const Icon(
-            Icons.chevron_left,
-            color: Colors.white,
-            size: 28,
+          leading: IconButton(
+            icon: const Icon(
+              Icons.arrow_back_rounded,
+              color: Colors.white,
+              size: 24,
+            ),
+            onPressed: _goBackToHome,
           ),
-          onPressed: () => Navigator.pop(context),
-        ),
         title: const Row(
           children: [
             Icon(
@@ -610,7 +651,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           _buildInfoRow(
                             icon: Icons.info_outline,
                             label: 'Versi',
-                            value: '1.0.0 (0)',
+                            value: _appVersion,
                           ),
                         ],
                       ),
@@ -656,6 +697,52 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
           ),
         ),
+      ),
+      ),
+          if (_isLoggingOut)
+            Positioned.fill(
+              child: Container(
+                color: Colors.black.withValues(alpha: 0.5),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 260),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSizes.lg,
+                        vertical: AppSizes.xl,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(AppSizes.radiusLg),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 80,
+                            height: 80,
+                            child: Lottie.asset(
+                              'assets/lottie/icon-loading.json',
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                          const SizedBox(height: AppSizes.md),
+                          Text(
+                            'Memproses logout...',
+                            style: AppTextStyles.bodyMedium.copyWith(
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w500,
+                              decoration: TextDecoration.none,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -785,41 +872,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _performLogout(BuildContext context) async {
-    // Tampilkan loading indicator
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return const Center(
-          child: CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-          ),
-        );
-      },
-    );
+    if (_isLoggingOut) return;
+    setState(() => _isLoggingOut = true);
 
     try {
-      // Get AuthProvider and logout
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
       await authProvider.logout();
-      
-      // Tutup loading dialog
-      if (context.mounted) {
-        Navigator.of(context).pop();
-      }
-      
-      // Navigate to login screen after logout
-      if (context.mounted) {
-        context.go('/login');
-      }
+      if (!context.mounted) return;
+      context.go('/login');
     } catch (e) {
-      // Tutup loading dialog
       if (context.mounted) {
-        Navigator.of(context).pop();
-      }
-      
-      // Tampilkan error jika ada
-      if (context.mounted) {
+        setState(() => _isLoggingOut = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Logout gagal: $e'),

@@ -20,6 +20,67 @@ class AuthRepositoryImpl implements AuthRepository {
         final data = response['data'];
         final type = response['type'];
         
+        // Parse login_spp_orbid safely
+        Map<String, dynamic>? loginSppOrbid;
+        if (response['login_spp_orbid'] != null) {
+          if (response['login_spp_orbid'] is Map<String, dynamic>) {
+            final loginSppOrbidData = response['login_spp_orbid'] as Map<String, dynamic>;
+            // Only set if not empty
+            if (loginSppOrbidData.isNotEmpty) {
+              loginSppOrbid = loginSppOrbidData;
+              
+              // Extract dan simpan SPP token jika ada
+              // Token ada di login_spp_orbid.data.token berdasarkan struktur response
+              final sppData = loginSppOrbidData['data'];
+              if (sppData != null && sppData is Map<String, dynamic>) {
+                final sppToken = sppData['token']?.toString();
+                if (sppToken != null && sppToken.isNotEmpty) {
+                  try {
+                    await ApiService.setSppToken(sppToken);
+                    print('SPP Token berhasil disimpan dari login_spp_orbid');
+                  } catch (e) {
+                    print('Warning: Gagal menyimpan SPP token: $e');
+                    // Tidak throw error, karena SPP token optional
+                  }
+                } else {
+                  print('Warning: SPP token tidak ditemukan di login_spp_orbid.data.token');
+                }
+              } else {
+                // Fallback: coba langsung dari login_spp_orbid jika struktur berbeda
+                if (loginSppOrbidData['token'] != null) {
+                  final sppToken = loginSppOrbidData['token'].toString();
+                  if (sppToken.isNotEmpty) {
+                    try {
+                      await ApiService.setSppToken(sppToken);
+                      print('SPP Token berhasil disimpan dari login_spp_orbid (fallback)');
+                    } catch (e) {
+                      print('Warning: Gagal menyimpan SPP token: $e');
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // Parse data_login_eoffice dan simpan token untuk Nusareka (surat masuk)
+        if (response['data_login_eoffice'] != null &&
+            response['data_login_eoffice'] is Map<String, dynamic>) {
+          final eofficeData =
+              response['data_login_eoffice'] as Map<String, dynamic>;
+          final result = eofficeData['result'];
+          if (result != null && result is Map<String, dynamic>) {
+            final accessToken = result['access_token']?.toString();
+            if (accessToken != null && accessToken.isNotEmpty) {
+              try {
+                await ApiService.setEofficeToken(accessToken);
+              } catch (e) {
+                print('Warning: Gagal menyimpan eOffice token: $e');
+              }
+            }
+          }
+        }
+
         // Validasi token ada
         if (data['token'] == null || data['token'].toString().isEmpty) {
           throw Exception('Token tidak diterima dari server');
@@ -97,6 +158,7 @@ class AuthRepositoryImpl implements AuthRepository {
           jmlHki: jmlHki, // Can be null if not present
           jmlGSchoolar: jmlGSchoolar, // Can be null if not present
           jmlPublikasi: jmlPublikasi, // Can be null if not present
+          loginSppOrbid: loginSppOrbid, // Can be null if not present or empty
           createdAt: DateTime.now(),
           updatedAt: DateTime.now(),
         );
@@ -117,8 +179,8 @@ class AuthRepositoryImpl implements AuthRepository {
       // Log error but don't throw - logout should always succeed locally
       print('Logout API error: $e');
     } finally {
-      // Always clear token locally
-      await ApiService.clearToken();
+      // Always clear all tokens locally
+      await ApiService.clearAllTokens();
     }
   }
 
@@ -147,6 +209,6 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<void> clearUserSession() async {
-    await ApiService.clearToken();
+    await ApiService.clearAllTokens();
   }
 }

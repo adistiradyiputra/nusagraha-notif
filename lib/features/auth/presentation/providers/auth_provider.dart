@@ -5,6 +5,7 @@ import '../../domain/entities/user.dart';
 import '../../domain/entities/login_request.dart';
 import '../../domain/usecases/login_usecase.dart';
 import '../../../../core/services/api_service.dart';
+import '../../../../core/services/device_registration_service.dart';
 
 enum AuthStatus { initial, loading, authenticated, unauthenticated, error }
 
@@ -28,8 +29,21 @@ class AuthProvider extends ChangeNotifier {
   // Methods
   Future<bool> login(LoginRequest request) async {
     try {
-      _setLoading(true);
+      // Set loading state and notify synchronously before any async operation
+      _isLoading = true;
       _clearError();
+      
+      // Notify listeners immediately to show loading indicator
+      notifyListeners();
+      
+      // Small delay to ensure UI has time to render loading indicator
+      // This prevents the loading indicator from being skipped if login is very fast
+      await Future.delayed(const Duration(milliseconds: 100));
+      
+      // Notify again after delay to ensure loading indicator is visible
+      if (_isLoading) {
+        notifyListeners();
+      }
       
       // Execute login - ini akan menyimpan token
       final user = await _loginUseCase.execute(request);
@@ -42,12 +56,24 @@ class AuthProvider extends ChangeNotifier {
       _user = user;
       _status = AuthStatus.authenticated;
       
+      // Simpan waktu login untuk session timeout 8 jam
+      await ApiService.saveLoginTimestamp();
+      
       // Save user data to SharedPreferences
       try {
         await _saveUserData(user);
       } catch (e) {
         print('Warning: Gagal menyimpan data user: $e');
         // User data bisa dimuat ulang dari API, jadi tidak perlu error
+      }
+      
+      // Register device for push notification (non-blocking)
+      // Don't fail login if device registration fails
+      try {
+        await DeviceRegistrationService.registerDevice(user);
+      } catch (e) {
+        print('Warning: Gagal register device: $e');
+        // Device registration failure shouldn't block login
       }
       
       return true;
@@ -116,6 +142,7 @@ class AuthProvider extends ChangeNotifier {
         'jmlHki': user.jmlHki,
         'jmlGSchoolar': user.jmlGSchoolar,
         'jmlPublikasi': user.jmlPublikasi,
+        'loginSppOrbid': user.loginSppOrbid,
         'createdAt': user.createdAt.toIso8601String(),
         'updatedAt': user.updatedAt.toIso8601String(),
       };
@@ -180,6 +207,9 @@ class AuthProvider extends ChangeNotifier {
           jmlHki: userJson['jmlHki'],
           jmlGSchoolar: userJson['jmlGSchoolar'],
           jmlPublikasi: userJson['jmlPublikasi'],
+          loginSppOrbid: userJson['loginSppOrbid'] != null 
+              ? Map<String, dynamic>.from(userJson['loginSppOrbid']) 
+              : null,
           createdAt: DateTime.parse(userJson['createdAt']),
           updatedAt: DateTime.parse(userJson['updatedAt']),
         );
@@ -192,8 +222,19 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Logout MANUAL (tombol logout): Unregister device ID sehingga user TIDAK menerima
+  /// push notifikasi lagi. Dipanggil dari ProfileScreen saat user tap Logout.
   Future<void> logout() async {
     try {
+      // Deactivate device for push notification - HANYA pada logout manual.
+      // Ini memastikan user tidak menerima push notif setelah logout sengaja.
+      try {
+        await DeviceRegistrationService.deactivateDevice();
+      } catch (e) {
+        print('Warning: Gagal deactivate device: $e');
+        // Device deactivation failure shouldn't block logout
+      }
+      
       // Call repository logout to clear token from storage
       await _loginUseCase.repository.logout();
       
@@ -208,6 +249,10 @@ class AuthProvider extends ChangeNotifier {
         await prefs.remove('user_data');
       }
       
+      // Jangan hapus saved credentials saat logout agar "Ingat saya" tetap berlaku:
+      // user bisa login lagi dengan fingerprint atau form terisi setelah verifikasi biometrik.
+      // Credentials hanya dihapus jika user login tanpa centang "Ingat saya".
+
       // Verifikasi token juga terhapus
       if (ApiService.token != null) {
         print('WARNING: Token masih ada setelah logout');
@@ -219,16 +264,21 @@ class AuthProvider extends ChangeNotifier {
       // Log error but continue with local logout
       print('Logout error: $e');
     } finally {
-      // Always clear local state
+      // Always clear local state (termasuk loading agar tidak ada overlay tertinggal di login)
       _user = null;
       _status = AuthStatus.unauthenticated;
+      _isLoading = false;
       _clearError();
       notifyListeners();
     }
   }
 
   void _setLoading(bool loading) {
-    _isLoading = loading;
+    if (_isLoading != loading) {
+      _isLoading = loading;
+      // Always notify listeners when loading state changes
+      notifyListeners();
+    }
   }
 
   void _setError(String message) {
@@ -244,6 +294,17 @@ class AuthProvider extends ChangeNotifier {
     _user = null;
     _errorMessage = null;
     _isLoading = false;
+    notifyListeners();
+  }
+
+  /// Dipanggil saat FORCE LOGOUT (mis. token SPP/Orbid expired ~8 jam).
+  /// Hanya membersihkan state lokal; TIDAK memanggil deactivateDevice() agar
+  /// device ID tetap terdaftar dan user tetap menerima push notifikasi.
+  void clearStateForcedLogout() {
+    _user = null;
+    _status = AuthStatus.unauthenticated;
+    _isLoading = false;
+    _clearError();
     notifyListeners();
   }
 }

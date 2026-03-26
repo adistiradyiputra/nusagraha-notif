@@ -13,12 +13,14 @@ class ApprovalHistoryWidget extends StatefulWidget {
   final String serviceName;
   final String? serviceType;
   final List<ApprovalHistoryItem> items;
+  final VoidCallback? onPrGenerated; // Callback to refresh list after PR is generated
 
   const ApprovalHistoryWidget({
     super.key,
     required this.serviceName,
     this.serviceType,
     required this.items,
+    this.onPrGenerated,
   });
 
   @override
@@ -207,7 +209,11 @@ class _ApprovalHistoryWidgetState extends State<ApprovalHistoryWidget> {
                   child: ApprovalContentSections.buildTotalSection(item.total),
                 ),
                 const SizedBox(width: AppSizes.sm),
-                DocumentActionButtons(item: item, serviceType: widget.serviceType),
+                DocumentActionButtons(
+                  item: item,
+                  serviceType: widget.serviceType,
+                  onPrGenerated: widget.onPrGenerated,
+                ),
               ],
             ),
             

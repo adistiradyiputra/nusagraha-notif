@@ -71,6 +71,12 @@ flutter pub get
 flutter run
 ```
 
+## 🌐 Deploy Web ke Apache (localhost subpath)
+
+Kalau kamu mau jalanin hasil build Flutter Web di Apache pada URL seperti `http://localhost/nusagraha/`, lihat panduan ini:
+
+- `docs/apache-deploy.md`
+
 ## 🔐 Login Credentials
 
 For demo purposes, use these credentials:

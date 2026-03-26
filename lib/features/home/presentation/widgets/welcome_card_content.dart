@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -10,6 +11,39 @@ class WelcomeCardContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final avatarSize = screenWidth < 360 ? 52.0 : 65.0;
+    final nameFontSize = screenWidth < 360 ? 15.0 : null;
+
+    Widget buildDefaultAvatar({required double size}) {
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [
+              AppColors.gradientBlue,
+              AppColors.navyBlue,
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(size / 2),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.3),
+            width: 2,
+          ),
+        ),
+        child: Center(
+          child: Icon(
+            Icons.person,
+            size: size * 0.52,
+            color: Colors.white,
+          ),
+        ),
+      );
+    }
+
     return Consumer<AuthProvider>(
       builder: (context, authProvider, child) {
         // Only show user data if user is authenticated and has user data
@@ -19,27 +53,7 @@ class WelcomeCardContent extends StatelessWidget {
               // Default Avatar
               Padding(
                 padding: const EdgeInsets.only(left: AppSizes.sm),
-                child: Container(
-                  width: 65,
-                  height: 65,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(40),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.3),
-                    width: 5,
-                  ),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(40),
-                  child: Image.asset(
-                    'assets/images/ava.jpg',
-                    width: 65,
-                    height: 65,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-                ),
+                child: buildDefaultAvatar(size: avatarSize),
               ),
               
               SizedBox(width: AppSizes.md),
@@ -84,42 +98,43 @@ class WelcomeCardContent extends StatelessWidget {
             // Avatar
             Padding(
               padding: const EdgeInsets.only(left: AppSizes.sm),
-              child: Container(
-                width: 65,
-                height: 65,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(40),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.3),
-                  width: 2,
-                ),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(40),
-                child: authProvider.user!.foto != null
-                    ? Image.network(
-                        authProvider.user!.foto!,
-                        width: 65,
-                        height: 65,
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) {
-                          return Image.asset(
-                            'assets/images/ava.jpg',
-                            width: 65,
-                            height: 65,
-                            fit: BoxFit.cover,
-                          );
-                        },
-                      )
-                    : Image.asset(
-                        'assets/images/ava.jpg',
-                        width: 65,
-                        height: 65,
-                        fit: BoxFit.cover,
-                      ),
-              ),
-              ),
+              child: (() {
+                final foto = authProvider.user?.foto?.trim();
+                final isPlaceholderFoto = (foto != null) &&
+                    (foto.contains('faces-clipart') ||
+                        foto.contains('pic-4.png') ||
+                        foto.contains('assets/images/ava.jpg') ||
+                        foto.endsWith('/ava.jpg'));
+
+                if (foto == null || foto.isEmpty || isPlaceholderFoto) {
+                  return buildDefaultAvatar(size: avatarSize);
+                }
+
+                return Container(
+                  width: avatarSize,
+                  height: avatarSize,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(avatarSize / 2),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.3),
+                      width: 2,
+                    ),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(avatarSize / 2),
+                    child: Image.network(
+                      foto,
+                      width: avatarSize,
+                      height: avatarSize,
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) {
+                        return buildDefaultAvatar(size: avatarSize);
+                      },
+                    ),
+                  ),
+                );
+              })(),
             ),
             
             SizedBox(width: AppSizes.md),
@@ -141,13 +156,19 @@ class WelcomeCardContent extends StatelessWidget {
                     style: AppTextStyles.bodyExtraLarge.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
+                      fontSize: nameFontSize,
                     ),
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 2,
                   ),
                   Text(
                     authProvider.user!.jabStruk ?? '',
                     style: AppTextStyles.bodySmall.copyWith(
                       color: Colors.white.withValues(alpha: 0.8),
+                      fontSize: screenWidth < 360 ? 11.0 : null,
                     ),
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 2,
                   ),
                 ],
               ),

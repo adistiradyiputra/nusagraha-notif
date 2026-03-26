@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'dart:io';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_sizes.dart';
+import '../../../../core/widgets/web_iframe_view.dart';
 
 class WebViewScreen extends StatefulWidget {
   final String url;
@@ -23,11 +26,35 @@ class _WebViewScreenState extends State<WebViewScreen> {
   late final WebViewController _controller;
   bool _isLoading = true;
   double _loadingProgress = 0.0;
+  Timer? _loadingTimeout;
+
+  @override
+  void dispose() {
+    _loadingTimeout?.cancel();
+    super.dispose();
+  }
+
+  void _hideLoading() {
+    if (mounted && _isLoading) {
+      setState(() => _isLoading = false);
+    }
+    _loadingTimeout?.cancel();
+  }
+
+  void _startLoadingTimeout() {
+    _loadingTimeout?.cancel();
+    _loadingTimeout = Timer(const Duration(seconds: 5), () {
+      _hideLoading();
+    });
+  }
 
   @override
   void initState() {
     super.initState();
-    _initializeWebView();
+    if (!kIsWeb) {
+      _initializeWebView();
+      _startLoadingTimeout();
+    }
   }
 
   void _initializeWebView() {
@@ -40,19 +67,27 @@ class _WebViewScreenState extends State<WebViewScreen> {
       ..setNavigationDelegate(
         NavigationDelegate(
           onPageStarted: (String url) {
-            setState(() {
-              _isLoading = true;
-            });
+            if (mounted) {
+              setState(() {
+                _isLoading = true;
+                _loadingProgress = 0.0;
+              });
+              _startLoadingTimeout();
+            }
           },
           onProgress: (int progress) {
-            setState(() {
-              _loadingProgress = progress / 100;
-            });
+            if (mounted) {
+              setState(() {
+                _loadingProgress = progress / 100;
+              });
+              // Fallback: halaman forum/SPA kadang tidak trigger onPageFinished
+              if (progress >= 80) {
+                _hideLoading();
+              }
+            }
           },
           onPageFinished: (String url) {
-            setState(() {
-              _isLoading = false;
-            });
+            _hideLoading();
           },
           onWebResourceError: (WebResourceError error) {
             debugPrint('WebView error: ${error.description}');
@@ -83,6 +118,128 @@ class _WebViewScreenState extends State<WebViewScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (kIsWeb) {
+      return _WebViewWebLayout(url: widget.url, title: widget.title);
+    }
+
+    return _WebViewNativeLayout(
+      controller: _controller,
+      isLoading: _isLoading,
+      loadingProgress: _loadingProgress,
+      title: widget.title,
+    );
+  }
+}
+
+/// Layout untuk platform web (iframe) - dengan overlay loading yang auto-hide
+class _WebViewWebLayout extends StatefulWidget {
+  final String url;
+  final String? title;
+
+  const _WebViewWebLayout({required this.url, this.title});
+
+  @override
+  State<_WebViewWebLayout> createState() => _WebViewWebLayoutState();
+}
+
+class _WebViewWebLayoutState extends State<_WebViewWebLayout> {
+  bool _showLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    // Hilangkan loading setelah 5 detik (forum dalam iframe punya loading sendiri)
+    Future.delayed(const Duration(seconds: 5), () {
+      if (mounted) setState(() => _showLoading = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          flexibleSpace: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  AppColors.gradientBlue,
+                  AppColors.navyBlue,
+                ],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+              ),
+            ),
+          ),
+          leading: IconButton(
+            icon: const Icon(
+              Icons.chevron_left,
+              color: Colors.white,
+              size: 28,
+            ),
+            onPressed: () => Navigator.pop(context),
+          ),
+          title: Text(
+            widget.title ?? 'Forum Diskusi',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        body: Stack(
+          children: [
+            Container(
+              color: Colors.white,
+              child: WebIFrameView(url: widget.url),
+            ),
+            if (_showLoading)
+              Container(
+                color: Colors.white,
+                child: const Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryBlue),
+                      ),
+                      SizedBox(height: AppSizes.md),
+                      Text(
+                        'Memuat...',
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+    );
+  }
+}
+
+/// Layout untuk native (Android/iOS) - WebView dengan loading overlay
+class _WebViewNativeLayout extends StatelessWidget {
+  final WebViewController controller;
+  final bool isLoading;
+  final double loadingProgress;
+  final String? title;
+
+  const _WebViewNativeLayout({
+    required this.controller,
+    required this.isLoading,
+    required this.loadingProgress,
+    this.title,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -109,7 +266,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          widget.title ?? 'Forum Diskusi',
+          title ?? 'Forum Diskusi',
           style: const TextStyle(
             color: Colors.white,
             fontSize: 18,
@@ -123,15 +280,15 @@ class _WebViewScreenState extends State<WebViewScreen> {
               color: Colors.white,
             ),
             onPressed: () {
-              _controller.reload();
+              controller.reload();
             },
           ),
         ],
       ),
       body: Stack(
         children: [
-          WebViewWidget(controller: _controller),
-          if (_isLoading)
+          WebViewWidget(controller: controller),
+          if (isLoading)
             Container(
               color: Colors.white,
               child: Center(
@@ -153,7 +310,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
                     SizedBox(
                       width: 200,
                       child: LinearProgressIndicator(
-                        value: _loadingProgress,
+                        value: loadingProgress,
                         backgroundColor: Colors.grey[300],
                         valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primaryBlue),
                       ),
